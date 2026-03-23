@@ -1,0 +1,10 @@
+/* Minimal app-specific tweaks; main theme in index.css */
+
+.import-details {
+  margin-top: 0.75rem;
+}
+
+.import-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}

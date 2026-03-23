@@ -1,0 +1,12 @@
+date,amount,category,description,type
+2026-01-04,120.50,Groceries,Weekly shop,expense
+2026-01-06,2500,Salary,Paycheck,income
+2026-01-08,45.99,Transport,Gas,expense
+2026-01-12,200,Utilities,Electric,expense
+2026-02-03,95.20,Groceries,Market,expense
+2026-02-10,14.50,Entertainment,Streaming,expense
+2026-02-15,2500,Salary,Paycheck,income
+2026-02-18,60,Dining,Cafe,expense
+2026-03-01,110,Groceries,Supermarket,expense
+2026-03-05,35,Health,Pharmacy,expense
+2026-03-10,2500,Salary,Paycheck,income
