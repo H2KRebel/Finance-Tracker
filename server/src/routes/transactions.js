@@ -16,7 +16,7 @@ transactionRouter.get("/", async (req, res, next) => {
       order = "desc",
     } = req.query;
 
-    const filter = {};
+    const filter = { userId: req.userId };
     if (from || to) {
       filter.date = {};
       if (from) filter.date.$gte = new Date(from);
@@ -54,9 +54,9 @@ transactionRouter.get("/", async (req, res, next) => {
   }
 });
 
-transactionRouter.get("/categories", async (_req, res, next) => {
+transactionRouter.get("/categories", async (req, res, next) => {
   try {
-    const cats = await Transaction.distinct("category");
+    const cats = await Transaction.distinct("category", { userId: req.userId });
     res.json(cats.sort((a, b) => a.localeCompare(b)));
   } catch (e) {
     next(e);
@@ -67,6 +67,7 @@ transactionRouter.post("/", async (req, res, next) => {
   try {
     const body = req.body;
     const doc = await Transaction.create({
+      userId: req.userId,
       date: new Date(body.date),
       amount: Number(body.amount),
       category: String(body.category || "Uncategorized").trim(),
@@ -88,7 +89,7 @@ transactionRouter.patch("/:id", async (req, res, next) => {
     if (req.body.description != null) updates.description = String(req.body.description);
     if (req.body.type === "expense" || req.body.type === "income") updates.type = req.body.type;
 
-    const doc = await Transaction.findByIdAndUpdate(req.params.id, updates, {
+    const doc = await Transaction.findOneAndUpdate({ _id: req.params.id, userId: req.userId }, updates, {
       new: true,
       runValidators: true,
     });
@@ -101,7 +102,7 @@ transactionRouter.patch("/:id", async (req, res, next) => {
 
 transactionRouter.delete("/:id", async (req, res, next) => {
   try {
-    const r = await Transaction.findByIdAndDelete(req.params.id);
+    const r = await Transaction.findOneAndDelete({ _id: req.params.id, userId: req.userId });
     if (!r) return res.status(404).json({ error: "Not found" });
     res.status(204).end();
   } catch (e) {

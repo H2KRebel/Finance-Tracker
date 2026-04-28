@@ -1,4 +1,15 @@
 const API = "/api";
+let authToken = localStorage.getItem("auth_token") || "";
+
+export function setAuthToken(token) {
+  authToken = token || "";
+  if (authToken) localStorage.setItem("auth_token", authToken);
+  else localStorage.removeItem("auth_token");
+}
+
+export function getAuthToken() {
+  return authToken;
+}
 
 async function handle(res) {
   const text = await res.text();
@@ -17,24 +28,40 @@ async function handle(res) {
   return data;
 }
 
-export function getJSON(path) {
-  return fetch(`${API}${path}`).then(handle);
-}
-
 export function sendJSON(path, method, body) {
   return fetch(`${API}${path}`, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    },
     body: body != null ? JSON.stringify(body) : undefined,
   }).then(handle);
+}
+
+export function postJSON(path, body) {
+  return sendJSON(path, "POST", body);
 }
 
 export function uploadCSV(file) {
   const fd = new FormData();
   fd.append("file", file);
-  return fetch(`${API}/import/csv`, { method: "POST", body: fd }).then(handle);
+  return fetch(`${API}/import/csv`, {
+    method: "POST",
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+    body: fd,
+  }).then(handle);
 }
 
 export function del(path) {
-  return fetch(`${API}${path}`, { method: "DELETE" }).then(handle);
+  return fetch(`${API}${path}`, {
+    method: "DELETE",
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+  }).then(handle);
+}
+
+export function getJSON(path) {
+  return fetch(`${API}${path}`, {
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+  }).then(handle);
 }

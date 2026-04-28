@@ -1,12 +1,14 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getJSON } from "../api";
+import { useAuth } from "../auth";
 
 const linkClass = ({ isActive }) =>
   `nav-link ${isActive ? "nav-link--active" : ""}`;
 
 export function Layout() {
   const [apiOk, setApiOk] = useState(null);
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     getJSON("/health")
@@ -29,6 +31,12 @@ export function Layout() {
           title="API health"
         >
           {apiOk === null ? "Checking API…" : apiOk ? "API online" : "API offline"}
+        </div>
+        <div className="row gap-sm wrap">
+          <span className="muted">Signed in as {user?.name || user?.email}</span>
+          <button type="button" className="btn btn--ghost" onClick={logout}>
+            Log out
+          </button>
         </div>
       </header>
 

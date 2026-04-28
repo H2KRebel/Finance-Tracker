@@ -16,8 +16,9 @@ export function Budgets() {
   const periods = monthOptions();
   const [period, setPeriod] = useState(periods[0]);
   const [rows, setRows] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [err, setErr] = useState("");
-  const [form, setForm] = useState({ category: "", limit: "" });
+  const [form, setForm] = useState({ category: "", customCategory: "", limit: "" });
 
   const load = () => {
     setErr("");
@@ -30,16 +31,27 @@ export function Budgets() {
     load();
   }, [period]);
 
+  useEffect(() => {
+    getJSON("/transactions/categories")
+      .then(setCategories)
+      .catch(() => {});
+  }, []);
+
   const onSubmit = (e) => {
     e.preventDefault();
     setErr("");
+    const categoryValue = form.category === "__custom__" ? form.customCategory.trim() : form.category;
+    if (!categoryValue) {
+      setErr("Please select or enter a category");
+      return;
+    }
     sendJSON("/budgets", "POST", {
       period,
-      category: form.category.trim(),
+      category: categoryValue,
       limit: parseFloat(form.limit),
     })
       .then(() => {
-        setForm({ category: "", limit: "" });
+        setForm({ category: "", customCategory: "", limit: "" });
         load();
       })
       .catch((e) => setErr(e.message));
@@ -80,13 +92,31 @@ export function Budgets() {
         <form className="form-grid budget-form" onSubmit={onSubmit}>
           <label>
             Category
-            <input
+            <select
               required
-              placeholder="e.g. Groceries"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-            />
+            >
+              <option value="">Select category</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+              <option value="__custom__">Other (type new)</option>
+            </select>
           </label>
+          {form.category === "__custom__" && (
+            <label>
+              New category
+              <input
+                required
+                placeholder="e.g. Groceries"
+                value={form.customCategory}
+                onChange={(e) => setForm({ ...form, customCategory: e.target.value })}
+              />
+            </label>
+          )}
           <label>
             Monthly limit ($)
             <input

@@ -6,7 +6,7 @@ export const budgetRouter = Router();
 budgetRouter.get("/", async (req, res, next) => {
   try {
     const { period } = req.query;
-    const filter = {};
+    const filter = { userId: req.userId };
     if (period && /^\d{4}-\d{2}$/.test(String(period))) filter.period = period;
     const items = await Budget.find(filter).sort({ period: -1, category: 1 }).lean();
     res.json(items);
@@ -25,8 +25,8 @@ budgetRouter.post("/", async (req, res, next) => {
       return res.status(400).json({ error: "category is required" });
     }
     const doc = await Budget.findOneAndUpdate(
-      { period, category: String(category).trim() },
-      { limit: Number(limit) },
+      { userId: req.userId, period, category: String(category).trim() },
+      { userId: req.userId, limit: Number(limit) },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     res.status(201).json(doc);
@@ -42,7 +42,7 @@ budgetRouter.patch("/:id", async (req, res, next) => {
     if (req.body.category != null) updates.category = String(req.body.category).trim();
     if (req.body.limit != null) updates.limit = Number(req.body.limit);
 
-    const doc = await Budget.findByIdAndUpdate(req.params.id, updates, {
+    const doc = await Budget.findOneAndUpdate({ _id: req.params.id, userId: req.userId }, updates, {
       new: true,
       runValidators: true,
     });
@@ -55,7 +55,7 @@ budgetRouter.patch("/:id", async (req, res, next) => {
 
 budgetRouter.delete("/:id", async (req, res, next) => {
   try {
-    const r = await Budget.findByIdAndDelete(req.params.id);
+    const r = await Budget.findOneAndDelete({ _id: req.params.id, userId: req.userId });
     if (!r) return res.status(404).json({ error: "Not found" });
     res.status(204).end();
   } catch (e) {

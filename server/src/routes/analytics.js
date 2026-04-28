@@ -1,4 +1,5 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import { Transaction } from "../models/Transaction.js";
 import { Budget } from "../models/Budget.js";
 
@@ -7,7 +8,8 @@ export const analyticsRouter = Router();
 analyticsRouter.get("/summary", async (req, res, next) => {
   try {
     const { from, to } = req.query;
-    const match = {};
+    const userId = new mongoose.Types.ObjectId(req.userId);
+    const match = { userId };
     if (from || to) {
       match.date = {};
       if (from) match.date.$gte = new Date(from);
@@ -75,6 +77,7 @@ analyticsRouter.get("/summary", async (req, res, next) => {
 
 analyticsRouter.get("/budget-vs-actual", async (req, res, next) => {
   try {
+    const userId = new mongoose.Types.ObjectId(req.userId);
     const period = String(req.query.period || "");
     if (!/^\d{4}-\d{2}$/.test(period)) {
       return res.status(400).json({ error: "Query 'period' must be YYYY-MM" });
@@ -85,10 +88,11 @@ analyticsRouter.get("/budget-vs-actual", async (req, res, next) => {
     const end = new Date(y, m, 0, 23, 59, 59, 999);
 
     const [budgets, spent] = await Promise.all([
-      Budget.find({ period }).lean(),
+      Budget.find({ userId, period }).lean(),
       Transaction.aggregate([
         {
           $match: {
+            userId,
             type: "expense",
             date: { $gte: start, $lte: end },
           },
@@ -125,6 +129,7 @@ analyticsRouter.get("/budget-vs-actual", async (req, res, next) => {
 
 analyticsRouter.get("/trends", async (req, res, next) => {
   try {
+    const userId = new mongoose.Types.ObjectId(req.userId);
     const months = Math.min(24, Math.max(1, parseInt(req.query.months, 10) || 12));
     const start = new Date();
     start.setMonth(start.getMonth() - (months - 1));
@@ -132,7 +137,7 @@ analyticsRouter.get("/trends", async (req, res, next) => {
     start.setHours(0, 0, 0, 0);
 
     const pipeline = [
-      { $match: { date: { $gte: start } } },
+      { $match: { userId, date: { $gte: start } } },
       {
         $facet: {
           expenseByMonth: [

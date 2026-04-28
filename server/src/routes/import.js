@@ -35,7 +35,7 @@ importRouter.post("/csv", upload.single("file"), async (req, res, next) => {
     const errors = [];
     for (let i = 0; i < records.length; i++) {
       try {
-        const doc = rowToTransaction(records[i], columnMap);
+        const doc = rowToTransaction(records[i], columnMap, req.userId);
         if (doc) docs.push(doc);
       } catch (err) {
         errors.push({ row: i + 2, message: err.message });
@@ -96,7 +96,7 @@ function pick(row, columnMap, field) {
   return row[orig];
 }
 
-function rowToTransaction(row, columnMap) {
+function rowToTransaction(row, columnMap, userId) {
   let dateRaw = pick(row, columnMap, "date");
   let amountRaw = pick(row, columnMap, "amount");
   let categoryRaw = pick(row, columnMap, "category");
@@ -124,7 +124,7 @@ function rowToTransaction(row, columnMap) {
     throw new Error("Invalid date or amount");
   }
 
-  return { date, amount, category, description, type };
+  return { userId, date, amount, category, description, type };
 }
 
 function parseDate(v) {
